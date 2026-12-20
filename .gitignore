@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+
+outputs/
+data/processed/
+*.zip
+__pycache__/

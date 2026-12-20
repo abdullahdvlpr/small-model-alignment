@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "small-model-alignment"
+version = "1.0.0"
+description = "From-scratch SFT and DPO for Qwen2.5-0.5B, plus TRL LoRA-DPO persona tuning."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["sma"]
