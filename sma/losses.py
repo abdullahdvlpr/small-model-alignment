@@ -25,15 +25,16 @@ def token_logprobs(logits: torch.Tensor, labels: torch.Tensor) -> Tuple[torch.Te
     Computed in fp32 through ``cross_entropy`` so the full-vocabulary
     log-softmax is never kept around (Qwen's vocab is ~152k).
     """
-    shift_logits = logits[:, :-1, :].float()
+    shift_logits = logits[:, :-1, :]
     shift_labels = labels[:, 1:]
     mask = shift_labels.ne(IGNORE_INDEX)
     safe_labels = shift_labels.masked_fill(~mask, 0)
-    nll = F.cross_entropy(
-        shift_logits.reshape(-1, shift_logits.size(-1)),
-        safe_labels.reshape(-1),
-        reduction="none",
-    ).view_as(shift_labels)
+    # One row at a time: the fp32 copy of a full (batch, 512, 152k) logits
+    # tensor is several GB and caused OOM on a 15 GB T4. Per row it is ~0.3 GB.
+    nll = torch.stack([
+        F.cross_entropy(shift_logits[i].float(), safe_labels[i], reduction="none")
+        for i in range(shift_logits.size(0))
+    ])
     logps = (-nll) * mask
     return logps, mask
 

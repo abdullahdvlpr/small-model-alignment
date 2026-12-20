@@ -17,6 +17,10 @@ import sys
 from functools import partial
 from pathlib import Path
 
+import os
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
 import torch
 from torch.utils.data import DataLoader
 
@@ -46,7 +50,7 @@ def parse_args():
     p.add_argument("--epochs", type=int, default=1)
     p.add_argument("--eval_every", type=int, default=100, help="optimizer steps")
     p.add_argument("--log_every", type=int, default=5)
-    p.add_argument("--eval_batch_size", type=int, default=4)
+    p.add_argument("--eval_batch_size", type=int, default=2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--grad_ckpt", action="store_true")
     p.add_argument("--max_train_examples", type=int, default=None)
@@ -67,6 +71,7 @@ def collate_fn(rows, tokenizer, max_length, max_prompt_length):
 
 @torch.no_grad()
 def evaluate(policy, reference, loader, beta, pad_id, use_amp):
+    torch.cuda.empty_cache()
     policy.eval()
     sums = {"loss": 0.0, "reward_accuracy": 0.0, "reward_margin": 0.0, "chosen_reward": 0.0, "rejected_reward": 0.0}
     n = 0
